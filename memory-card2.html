@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Memory Card Game</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f4f4;
+      text-align: center;
+      padding-top: 30px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    .stats {
+      margin: 10px;
+      font-size: 1em;
+    }
+
+    .game-container {
+      display: grid;
+      grid-template-columns: repeat(4, 100px);
+      grid-gap: 10px;
+      justify-content: center;
+      margin: 20px auto;
+    }
+
+    .card {
+      width: 100px;
+      height: 100px;
+      background: #2c3e50;
+      color: white;
+      font-size: 2em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      perspective: 600px;
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      transition: transform 0.4s;
+      transform-style: preserve-3d;
+      position: relative;
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-front,
+    .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2em;
+      border-radius: 8px;
+    }
+
+    .card-front {
+      background: #ecf0f1;
+      color: #2c3e50;
+    }
+
+    .card-back {
+      background: #2c3e50;
+      color: white;
+      transform: rotateY(180deg);
+    }
+
+    .status {
+      margin: 10px;
+      font-size: 1.2em;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 1em;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🧠 Memory Card Game</h1>
+  <div class="stats">
+    <span id="moves">Moves: 0</span> |
+    <span id="timer">Time: 0s</span>
+  </div>
+  <div class="status" id="status">Match all the pairs!</div>
+  <div class="game-container" id="gameBoard"></div>
+  <button onclick="startGame()">Restart Game</button>
+
+  <script>
+    const cardSymbols = ['🍎', '🍌', '🍇', '🍒', '🍊', '🥝', '🍉', '🍍'];
+    let cards = [];
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let moveCount = 0;
+    let timerInterval;
+    let timeElapsed = 0;
+    let gameStarted = false;
+
+    const movesDisplay = document.getElementById('moves');
+    const timerDisplay = document.getElementById('timer');
+    const status = document.getElementById('status');
+    const gameBoard = document.getElementById('gameBoard');
+
+    function startGame() {
+      gameBoard.innerHTML = '';
+      flippedCards = [];
+      matchedPairs = 0;
+      moveCount = 0;
+      timeElapsed = 0;
+      gameStarted = false;
+      clearInterval(timerInterval);
+      movesDisplay.textContent = "Moves: 0";
+      timerDisplay.textContent = "Time: 0s";
+      status.textContent = 'Match all the pairs!';
+
+      cards = [...cardSymbols, ...cardSymbols].sort(() => 0.5 - Math.random());
+
+      cards.forEach((symbol, index) => {
+        const card = document.createElement('div');
+        card.classList.add('card');
+        card.dataset.symbol = symbol;
+
+        const inner = document.createElement('div');
+        inner.classList.add('card-inner');
+
+        const front = document.createElement('div');
+        front.classList.add('card-front');
+        front.textContent = symbol;
+
+        const back = document.createElement('div');
+        back.classList.add('card-back');
+        back.textContent = '❓';
+
+        inner.appendChild(front);
+        inner.appendChild(back);
+        card.appendChild(inner);
+        card.addEventListener('click', () => flipCard(card));
+
+        gameBoard.appendChild(card);
+      });
+    }
+
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        timeElapsed++;
+        timerDisplay.textContent = `Time: ${timeElapsed}s`;
+      }, 1000);
+    }
+
+    function flipCard(card) {
+      if (card.classList.contains('flipped') || flippedCards.length === 2) return;
+
+      if (!gameStarted) {
+        gameStarted = true;
+        startTimer();
+      }
+
+      card.classList.add('flipped');
+      flippedCards.push(card);
+
+      if (flippedCards.length === 2) {
+        moveCount++;
+        movesDisplay.textContent = `Moves: ${moveCount}`;
+        const [first, second] = flippedCards;
+        const isMatch = first.dataset.symbol === second.dataset.symbol;
+
+        if (isMatch) {
+          matchedPairs++;
+          flippedCards = [];
+
+          if (matchedPairs === cardSymbols.length) {
+            clearInterval(timerInterval);
+            status.textContent = `🎉 You won in ${moveCount} moves and ${timeElapsed}s!`;
+          }
+        } else {
+          setTimeout(() => {
+            first.classList.remove('flipped');
+            second.classList.remove('flipped');
+            flippedCards = [];
+          }, 800);
+        }
+      }
+    }
+
+    startGame();
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link rel="stylesheet" href="asset/css/tic-tac-toe2.css">
+  <title>Tic-Tac-Toe with AI</title>
+  <style>
+
+  </style>
+</head>
+<body>
+
+  <h1>Tic-Tac-Toe</h1>
+  <div class="scores" id="scores">Player: 0 | AI: 0 | Draws: 0</div>
+  <div class="status" id="status">Your turn (X)</div>
+  <div class="game-board" id="board"></div>
+  <div class="controls">
+    <button onclick="resetGame()">Restart Game</button>
+    <label class="sound-toggle">
+      <input type="checkbox" id="soundToggle" checked />
+      Sound On
+    </label>
+  </div>
+
+  <audio id="clickSound" src="https://www.soundjay.com/button/sounds/button-09.mp3" preload="auto"></audio>
+  <audio id="winSound" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3" preload="auto"></audio>
+
+  <script>
+    const board = document.getElementById("board");
+    const statusText = document.getElementById("status");
+    const scoresDisplay = document.getElementById("scores");
+    const clickSound = document.getElementById("clickSound");
+    const winSound = document.getElementById("winSound");
+    const soundToggle = document.getElementById("soundToggle");
+
+    let currentPlayer = "X"; // Human is always X
+    let cells = Array(9).fill(null);
+    let gameOver = false;
+    let scores = { player: 0, ai: 0, draws: 0 };
+
+    function playSound(sound) {
+      if (soundToggle.checked) {
+        sound.currentTime = 0;
+        sound.play();
+      }
+    }
+
+    function createBoard() {
+      board.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement("div");
+        cell.classList.add("cell");
+        cell.dataset.index = i;
+        cell.addEventListener("click", handleMove);
+        board.appendChild(cell);
+      }
+    }
+
+    function handleMove(e) {
+      const index = e.target.dataset.index;
+      if (cells[index] || gameOver || currentPlayer !== "X") return;
+
+      makeMove(index, "X");
+      if (!gameOver) setTimeout(aiMove, 500);
+    }
+
+    function makeMove(index, player) {
+      cells[index] = player;
+      board.children[index].textContent = player;
+      playSound(clickSound);
+
+      if (checkWinner(player)) {
+        statusText.textContent = player === "X" ? "🎉 You win!" : "😈 AI wins!";
+        scores[player === "X" ? "player" : "ai"]++;
+        gameOver = true;
+        playSound(winSound);
+        updateScores();
+        return;
+      }
+
+      if (cells.every(cell => cell)) {
+        statusText.textContent = "🤝 It's a draw!";
+        scores.draws++;
+        gameOver = true;
+        updateScores();
+        return;
+      }
+
+      currentPlayer = player === "X" ? "O" : "X";
+      statusText.textContent = currentPlayer === "X" ? "Your turn (X)" : "AI's turn (O)";
+    }
+
+    function aiMove() {
+      if (gameOver) return;
+
+      let available = cells.map((val, idx) => val === null ? idx : null).filter(v => v !== null);
+      const move = available[Math.floor(Math.random() * available.length)];
+      makeMove(move, "O");
+    }
+
+    function checkWinner(player) {
+      const winPatterns = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+        [0, 3, 6], [1, 4, 7], [2, 5, 8], // cols
+        [0, 4, 8], [2, 4, 6]             // diagonals
+      ];
+
+      return winPatterns.some(pattern => {
+        const [a, b, c] = pattern;
+        return cells[a] === player && cells[b] === player && cells[c] === player;
+      });
+    }
+
+    function resetGame() {
+      cells = Array(9).fill(null);
+      currentPlayer = "X";
+      gameOver = false;
+      statusText.textContent = "Your turn (X)";
+      createBoard();
+    }
+
+    function updateScores() {
+      scoresDisplay.textContent = `Player: ${scores.player} | AI: ${scores.ai} | Draws: ${scores.draws}`;
+    }
+
+    // Initialize
+    createBoard();
+    updateScores();
+  </script>
+</body>
+</html>
